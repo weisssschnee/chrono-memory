@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chrono-memory"
+version = "2.3.0"
+description = "Zero-Docker Bitemporal & Perspective-Projected Epistemic GraphRAG Engine with Pydantic v2 Row-Level Clearance"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "weisssschnee"}]
+dependencies = [
+    "pydantic>=2.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "matplotlib>=3.7.0",
+]
+mcp = [
+    "mcp>=1.2.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["chrono_memory*"]
+
+[tool.setuptools.package-data]
+chrono_memory = ["dashboard.html", "static/*.js"]

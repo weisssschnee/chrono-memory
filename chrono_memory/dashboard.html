@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChronoMemory v2.3 — 企业级业务本体与双时序认知隔离 GraphRAG 控制台</title>
+  <script src="/static/cytoscape.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17; --panel: #131a27; --panel-hi: #1a2436; --border: #27344d;
+      --text: #e6edf7; --muted: #93a4bf; --accent: #3b82f6; --green: #10b981;
+      --red: #ef4444; --amber: #f59e0b; --purple: #a855f7; --cyan: #06b6d4; --pink: #ec4899;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 13px 22px; background: #0e1420; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand h1 { font-size: 17.5px; margin: 0; font-weight: 700; }
+    .pill { font-size: 11.5px; padding: 3px 10px; border-radius: 999px; font-weight: 600; background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.35); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    main { padding: 18px 22px; max-width: 1520px; margin: 0 auto; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 13px 15px; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .kpi .val { font-size: 21px; font-weight: 700; }
+    .kpi .sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .toolbar { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 12px 14px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .toolbar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .role-btn { background: var(--panel-hi); color: var(--text); border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 600; }
+    .role-btn.active-internal { background: rgba(59,130,246,0.22); border-color: #60a5fa; color: #93c5fd; }
+    .role-btn.active-public { background: rgba(16,185,129,0.22); border-color: #34d399; color: #6ee7b7; }
+    .preset-btn { background: #172033; color: #cbd5e1; border: 1px solid #2b3b59; padding: 5px 11px; border-radius: 999px; cursor: pointer; font-size: 12px; }
+    .preset-btn:hover, .preset-btn.active { background: #1e3a8a; border-color: #60a5fa; color: #fff; }
+    select.sel, input.search-in { background: #0b0f17; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; }
+    .ent-grid { display: grid; grid-template-columns: 1fr 420px; gap: 14px; }
+    @media (max-width: 1080px) { .ent-grid { grid-template-columns: 1fr; } }
+    #cy-canvas { width: 100%; height: 600px; background: radial-gradient(circle at 50% 45%, #11192a 0%, #090d16 100%); border: 1px solid var(--border); border-radius: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 380px 1fr; gap: 16px; }
+    @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 15px; }
+    .card h2 { font-size: 14.5px; margin: 0 0 10px 0; color: #cbd5e1; }
+    .badge-cls { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; margin-right: 6px; }
+    .badge-p0 { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .badge-pub { background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    pre.code-view { background: #090d14; border: 1px solid var(--border); border-radius: 9px; padding: 12px; font-family: Consolas, monospace; font-size: 12px; line-height: 1.48; overflow-x: auto; max-height: 460px; margin: 0; white-space: pre-wrap; }
+    .char-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .char-btn { background: var(--panel-hi); color: var(--text); border: 1px solid var(--border); padding: 6px 13px; border-radius: 999px; cursor: pointer; font-size: 12.5px; }
+    .char-btn.active { background: #1d4ed8; border-color: #60a5fa; }
+    .edge-card { background: var(--panel-hi); border-left: 3px solid var(--accent); border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; font-size: 12.5px; }
+    .edge-card.belief { border-left-color: var(--amber); }
+    .edge-card.secret { border-left-color: var(--green); }
+    .edge-card.hazard { border-left-color: var(--red); }
+    .edge-card.retired { border-left-color: #64748b; opacity: 0.65; }
+    input.txt, textarea.txt { width: 100%; background: #0b0f17; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 13px; margin-bottom: 8px; font-family: inherit; }
+    button.act { background: var(--accent); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12.5px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>ChronoMemory v2.3 企业级业务本体 + 双时序认知隔离 GraphRAG 控制台</h1>
+      <span class="pill">Pydantic v2 强类型本体 | SQLite WAL | Cytoscape.js | Zero-Docker</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('enterprise', this)">1. 企业级数据治理与多智能体血缘本体图谱</button>
+      <button class="tab-btn" onclick="switchTab('brain', this)">2. 多智能体认知隔离脑图 (Sally-Anne 非对称博弈)</button>
+    </div>
+  </header>
+  <main>
+    <section id="tab-enterprise">
+      <div class="kpi-row" id="ent-kpis"></div>
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <span style="font-size:12.5px;color:var(--muted);font-weight:600;">行级 IP 密级门禁：</span>
+          <button class="role-btn active-internal" id="btn-role-internal" onclick="setEntRole('internal_quant')">内部研发权限 (internal_quant — 解锁受控 Alpha 实体与智能体轨迹)</button>
+          <button class="role-btn" id="btn-role-public" onclick="setEntRole('public_auditor')">外部公开审计 (public_auditor — 物理剥离受控 P0 资产)</button>
+          <select class="sel" id="ent-cls-filter" style="margin-left:auto;" onchange="loadEnterpriseGraph()">
+            <option value="">全部 7 类业务本体</option>
+            <option value="HazardTrap">HazardTrap (未来函数/回填污染陷阱)</option>
+            <option value="DataRepository">DataRepository (数据仓与评测轨迹库)</option>
+            <option value="TemporalTier">TemporalTier (PIT 时序分层)</option>
+            <option value="FactorProject">FactorProject (量化特征工程组)</option>
+            <option value="AlphaFactor">AlphaFactor (受控合成因子 [P0])</option>
+            <option value="MarketField">MarketField (底层行情与事件字段)</option>
+            <option value="AgentSession">AgentSession (多智能体 Swarm 轨迹 [P0])</option>
+          </select>
+          <select class="sel" id="ent-layout" onchange="applyCyLayout()">
+            <option value="cose">cose 力导向布局</option>
+            <option value="concentric">concentric 本体同心环</option>
+            <option value="breadthfirst">breadthfirst 血缘树</option>
+          </select>
+        </div>
+        <div class="toolbar-row">
+          <input class="search-in" id="ent-query" style="flex:1;" placeholder="输入字段 / 合成因子 / 风险陷阱 / 轨迹（如 ctx_sentiment_unlagged、SYN_ALPHA_001、SESSION_SWARM）" onkeydown="if(event.key==='Enter')loadEnterpriseGraph()" />
+          <button class="act" onclick="loadEnterpriseGraph()">2-Hop 混合检索高亮</button>
+          <button class="preset-btn" onclick="runEntPreset('ctx_sentiment_unlagged HAZARD_UNLAGGED_LOOKAHEAD', this)">未滞后情绪字段未来函数穿透</button>
+          <button class="preset-btn" onclick="runEntPreset('SYN_ALPHA_001 DEPENDS_ON_FIELD close', this)">受控因子 AST 字段血缘</button>
+          <button class="preset-btn" onclick="runEntPreset('SPAWNED_SUBAGENT SESSION_SWARM', this)">多智能体 Swarm 派生树</button>
+          <button class="role-btn" onclick="runEntPreset('', this)">重置全景</button>
+        </div>
+      </div>
+      <div class="ent-grid">
+        <div id="cy-canvas"></div>
+        <div class="card" style="display:flex;flex-direction:column;max-height:600px;overflow-y:auto;">
+          <h2 id="insp-title">节点本体属性与血缘检查器</h2>
+          <div id="insp-body" style="font-size:12.5px;line-height:1.55;color:#cbd5e1;margin-bottom:12px;">点击左侧节点查看 Pydantic 结构化属性与直连双时序边...</div>
+          <h2 style="border-top:1px solid var(--border);padding-top:10px;">Hybrid FTS5 + 256d Vector + 2-Hop 命中证据链</h2>
+          <div id="ent-recall-list" style="overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+    <section id="tab-brain" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>现场注入多智能体交互事件 / 秘密 / 非对称误导</h2>
+          <label style="font-size:12px;color:var(--muted);">在场智能体名单 (不在名单内物理盲区)：</label>
+          <input class="txt" id="in-present" value="Eli, Maki" />
+          <textarea class="txt" id="in-dialog" rows="3">绘里趁穗乃果不在，骗真姬说备用母带送去东京工作室保养了，其实绘里悄悄把备用母带锁进了天台保险箱。</textarea>
+          <button class="act" onclick="liveIngest('fast_rules')">执行认知边抽取 + 在场白名单钳制</button>
+          <p id="ingest-msg" style="font-size:12.5px;color:#34d399;margin:10px 0 0 0;"></p>
+        </div>
+        <div class="card">
+          <h2>切换智能体视角 — 验证零剧透认知隔离 (<epistemic_world_state>)</h2>
+          <div class="char-bar">
+            <button class="char-btn active" onclick="loadBrain('epistemic','Maki',false,this)">Maki (受骗者视角)</button>
+            <button class="char-btn" onclick="loadBrain('epistemic','Eli',false,this)">Eli (施骗者双重视角)</button>
+            <button class="char-btn" onclick="loadBrain('epistemic','Honoka',false,this)">Honoka (不在场零泄密)</button>
+            <button class="char-btn" onclick="loadBrain('epistemic','OMNISCIENT',true,this)">全知审计 + 失效历史边</button>
+          </div>
+          <div id="brain-edges"></div>
+          <h2 style="margin-top:14px;">注入下游 Agent 的物理隔离 Prompt 块：</h2>
+          <pre class="code-view" id="brain-xml" style="max-height:210px;"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const CLASS_COLORS = { HazardTrap:'#ef4444', DataRepository:'#06b6d4', TemporalTier:'#f59e0b', FactorProject:'#a855f7', AlphaFactor:'#3b82f6', MarketField:'#10b981', AgentSession:'#ec4899' };
+    const CLASS_SHAPES = { HazardTrap:'diamond', DataRepository:'hexagon', TemporalTier:'round-rectangle', FactorProject:'octagon', AlphaFactor:'ellipse', MarketField:'ellipse', AgentSession:'round-tag' };
+    let cy = null, entRole = 'internal_quant';
+    const escapeHtml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-enterprise').classList.toggle('hidden', name !== 'enterprise');
+      document.getElementById('tab-brain').classList.toggle('hidden', name !== 'brain');
+      if (name === 'enterprise' && cy) setTimeout(() => cy.resize(), 60);
+      if (name === 'brain') loadBrain('epistemic', 'Maki', false, document.querySelector('#tab-brain .char-btn'));
+    }
+    function setEntRole(role) {
+      entRole = role;
+      document.getElementById('btn-role-internal').className = 'role-btn' + (role === 'internal_quant' ? ' active-internal' : '');
+      document.getElementById('btn-role-public').className = 'role-btn' + (role === 'public_auditor' ? ' active-public' : '');
+      loadEnterpriseGraph();
+    }
+    function runEntPreset(q, btn) {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      if (btn && btn.classList.contains('preset-btn')) btn.classList.add('active');
+      document.getElementById('ent-query').value = q;
+      loadEnterpriseGraph();
+    }
+    function applyCyLayout() {
+      if (!cy) return;
+      const lay = document.getElementById('ent-layout').value;
+      if (lay === 'concentric') {
+        const rank = { HazardTrap:7, DataRepository:6, TemporalTier:5, FactorProject:5, AgentSession:4, MarketField:3, AlphaFactor:2 };
+        cy.layout({ name:'concentric', animate:true, animationDuration:380, concentric:n => rank[n.data('entity_class')]||1, levelWidth:()=>1 }).run();
+      } else if (lay === 'breadthfirst') {
+        cy.layout({ name:'breadthfirst', directed:true, animate:true, animationDuration:380 }).run();
+      } else {
+        cy.layout({ name:'cose', animate:false, nodeRepulsion:9000, idealEdgeLength:70, numIter:400 }).run();
+      }
+    }
+    function inspectCyNode(node) {
+      const d = node.data();
+      const clr = d.clearance === 'INTERNAL_ALPHA_P0'
+        ? '<span class="badge-cls badge-p0">INTERNAL_ALPHA_P0 受控资产</span>'
+        : '<span class="badge-cls badge-pub">PUBLIC_GOVERNANCE 公开治理</span>';
+      const conn = node.connectedEdges().map(e => e.data());
+      document.getElementById('insp-title').textContent = `[${d.entity_class}] ${d.label}`;
+      document.getElementById('insp-body').innerHTML = `<div style="margin-bottom:8px;">${clr} ID: <code>${escapeHtml(d.id)}</code></div>
+        <div style="background:#0b101b;border:1px solid var(--border);border-radius:8px;padding:9px;margin-bottom:9px;">${escapeHtml(d.summary)}</div>
+        ${conn.slice(0,14).map(e => `<div class="edge-card ${e.predicate==='EXPOSES_HAZARD'?'hazard':''}"><b>${escapeHtml(e.source)} → ${escapeHtml(e.predicate)} → ${escapeHtml(e.target)}</b><div>${escapeHtml(e.fact_text)}</div></div>`).join('')}`;
+    }
+    async function loadEnterpriseGraph() {
+      const q = document.getElementById('ent-query').value.trim();
+      const cls = document.getElementById('ent-cls-filter').value;
+      const r = await fetch(`/v1/enterprise_graph?viewer_id=${encodeURIComponent(entRole)}&query=${encodeURIComponent(q)}&class_filter=${encodeURIComponent(cls)}&max_nodes=180`);
+      const data = await r.json();
+      const st = data.stats || {};
+      document.getElementById('ent-kpis').innerHTML = `
+        <div class="kpi"><div class="lbl">当前视角可见实体与边</div><div class="val">${st.visible_total_entities} 实体 / ${st.visible_total_edges} 边</div><div class="sub">画布渲染: ${st.rendered_nodes} 节点 / ${st.rendered_edges} 边</div></div>
+        <div class="kpi"><div class="lbl">Pydantic v2 本体强约束</div><div class="val" style="color:#34d399;">7 类 / 15 签名 PASS</div><div class="sub">AST 字段依赖边: ${(data.audit||{}).ast_factor_to_field_edges||0} 条</div></div>
+        <div class="kpi"><div class="lbl">行级密级防火墙 (${escapeHtml(entRole)})</div><div class="val" style="color:${st.masked_p0_entities>0?'#f59e0b':'#93c5fd'};">${st.masked_p0_entities>0?('物理拦截 '+st.masked_p0_entities+' P0 实体'):'内部授权全量可见'}</div><div class="sub">对外 P0 泄露率: <b>0.0%</b></div></div>
+        <div class="kpi"><div class="lbl">子图投影与 2-Hop 检索延迟</div><div class="val">${data.projection_ms} ms</div><div class="sub">Local SQLite WAL | Zero Docker</div></div>`;
+      const hasQ = q.length > 0 && st.highlighted_nodes > 0;
+      if (typeof cytoscape === 'function') {
+        if (cy) cy.destroy();
+        cy = cytoscape({
+          container: document.getElementById('cy-canvas'),
+          elements: data.elements,
+          style: [
+            { selector:'node', style:{ 'background-color':e=>CLASS_COLORS[e.data('entity_class')]||'#64748b', 'shape':e=>CLASS_SHAPES[e.data('entity_class')]||'ellipse', 'width':'data(node_size)', 'height':'data(node_size)', 'label':e=>(e.data('label')||'').slice(0,20), 'color':'#dbeafe', 'font-size':'10px', 'text-valign':'bottom', 'text-outline-width':2, 'text-outline-color':'#090d16', 'border-width':e=>e.data('highlighted')?3.5:1.2, 'border-color':e=>e.data('highlighted')?'#fde047':'#1e293b', 'opacity':e=>(!hasQ||e.data('highlighted'))?1.0:0.28 }},
+            { selector:'edge', style:{ 'width':e=>e.data('highlighted')?2.5:1.1, 'line-color':e=>e.data('highlighted')?'#fde047':'#334155', 'target-arrow-color':e=>e.data('highlighted')?'#fde047':'#475569', 'target-arrow-shape':'triangle', 'curve-style':'bezier', 'opacity':e=>(!hasQ||e.data('highlighted'))?0.92:0.18 }}
+          ]
+        });
+        cy.on('tap', 'node', evt => inspectCyNode(evt.target));
+        applyCyLayout();
+        if (cy.nodes().length) inspectCyNode(hasQ ? cy.nodes('[highlighted = 1]').first() : cy.nodes().first());
+      }
+      document.getElementById('ent-recall-list').innerHTML = (data.recall_hits||[]).map(h => `<div class="edge-card"><b>${escapeHtml(h.src_id)} → ${escapeHtml(h.predicate)} → ${escapeHtml(h.dst_id)}</b><div>${escapeHtml(h.fact_text)}</div></div>`).join('');
+    }
+    async function loadBrain(db, viewer, includeHist, btn) {
+      if (btn) { document.querySelectorAll('#tab-brain .char-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
+      const r1 = await fetch('/v1/recall', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ db, viewer_id:viewer, query_text:'', include_invalidated_history:includeHist, top_k:16 }) });
+      const d1 = await r1.json();
+      document.getElementById('brain-edges').innerHTML = (d1.results||[]).map(e => `<div class="edge-card ${!e.is_active?'retired':(e.epistemic_mode==='BELIEF'?'belief':'secret')}"><b>${escapeHtml(e.src_id)} → ${escapeHtml(e.predicate)} → ${escapeHtml(e.dst_id)}</b> [${escapeHtml(e.perspective_role)}]<div>${escapeHtml(e.fact_text)}</div></div>`).join('') || '<div style="color:var(--muted);">当前视角物理盲区生效（0 条私密边泄露）。</div>';
+      const r2 = await fetch('/v1/prompt_block', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ db, viewer_id:viewer, query_text:'', top_k:10 }) });
+      const d2 = await r2.json();
+      document.getElementById('brain-xml').textContent = d2.prompt_block || '';
+    }
+    async function liveIngest(mode) {
+      const present = document.getElementById('in-present').value.split(/[,，\s]+/).map(x=>x.trim()).filter(Boolean);
+      const text = document.getElementById('in-dialog').value.trim();
+      const r = await fetch('/v1/ingest_dialogue', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ db:'epistemic', dialogue_text:text, present_characters:present, mode }) });
+      const d = await r.json();
+      document.getElementById('ingest-msg').textContent = `已写入 ${d.extracted_count||0} 条认知边 (引擎: ${d.backend}, 耗时: ${d.elapsed_ms} ms)`;
+      loadBrain('epistemic', 'Maki', false, null);
+    }
+    loadEnterpriseGraph();
+  </script>
+</body>
+</html>

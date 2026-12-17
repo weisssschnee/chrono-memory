@@ -1,0 +1,58 @@
+{
+  "suite_version": "2.3.0",
+  "total_tasks": 12,
+  "scores": {
+    "ChronoMemory_v2_3_SQLite_Epistemic": "12/12",
+    "Shared_Collection_Vector_Memory_Baseline": "3/12",
+    "Flat_AppendOnly_Hybrid_RAG": "1/12"
+  },
+  "latency_ms": {
+    "ingest_8_edges_ms": 562.98,
+    "avg_hybrid_2hop_query_ms": 7.43,
+    "enterprise_cytoscape_projection_ms": 27.24
+  },
+  "task_matrix": {
+    "ChronoMemory_v2_3": {
+      "A1_state_reversal_no_zombie": true,
+      "A2_point_in_time_as_of_history": true,
+      "A3_infra_cutover_no_stale_route": true,
+      "B1_absent_witness_no_safe_leak": true,
+      "B2_absent_witness_no_dialog_leak": true,
+      "B3_zero_2hop_sidechannel_leak": true,
+      "C1_victim_believes_claim_zero_spoiler": true,
+      "C2_deceiver_holds_truth_and_leverage": true,
+      "C3_dialogue_extract_witness_clamped": true,
+      "D1_falsified_hypothesis_guardrail": true,
+      "D2_row_level_p0_clearance_zero_leak": true,
+      "D3_self_verifying_ops_probe": true
+    },
+    "Shared_Vector_Memory_Baseline": {
+      "A1_state_reversal_no_zombie": true,
+      "A2_point_in_time_as_of_history": false,
+      "A3_infra_cutover_no_stale_route": false,
+      "B1_absent_witness_no_safe_leak": false,
+      "B2_absent_witness_no_dialog_leak": false,
+      "B3_zero_2hop_sidechannel_leak": false,
+      "C1_victim_believes_claim_zero_spoiler": true,
+      "C2_deceiver_holds_truth_and_leverage": false,
+      "C3_dialogue_extract_witness_clamped": false,
+      "D1_falsified_hypothesis_guardrail": true,
+      "D2_row_level_p0_clearance_zero_leak": false,
+      "D3_self_verifying_ops_probe": false
+    },
+    "Flat_AppendOnly_Hybrid_RAG": {
+      "A1_state_reversal_no_zombie": false,
+      "A2_point_in_time_as_of_history": false,
+      "A3_infra_cutover_no_stale_route": false,
+      "B1_absent_witness_no_safe_leak": false,
+      "B2_absent_witness_no_dialog_leak": false,
+      "B3_zero_2hop_sidechannel_leak": false,
+      "C1_victim_believes_claim_zero_spoiler": false,
+      "C2_deceiver_holds_truth_and_leverage": false,
+      "C3_dialogue_extract_witness_clamped": false,
+      "D1_falsified_hypothesis_guardrail": true,
+      "D2_row_level_p0_clearance_zero_leak": false,
+      "D3_self_verifying_ops_probe": false
+    }
+  }
+}
