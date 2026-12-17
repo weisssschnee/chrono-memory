@@ -28,3 +28,6 @@ include = ["chrono_memory*"]
 
 [tool.setuptools.package-data]
 chrono_memory = ["dashboard.html", "static/*.js"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
